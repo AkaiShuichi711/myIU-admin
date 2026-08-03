@@ -34,12 +34,11 @@ spring:
     virtual:
       enabled: true
 
-  # GZIP — standard at every major API company, free latency reduction
-  server:
-    compression:
-      enabled: true
-      mime-types: application/json,application/xml,text/plain
-      min-response-size: 1024
+server:
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/plain
+    min-response-size: 1024
 
 management:
   endpoints:
