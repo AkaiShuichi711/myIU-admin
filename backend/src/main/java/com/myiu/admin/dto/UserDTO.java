@@ -1,5 +1,6 @@
 package com.myiu.admin.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Data;
 
@@ -16,9 +17,8 @@ public class UserDTO {
     private String email;
     private String imageUrl;
     private String authProvider;
-    private boolean isActive;
+    @JsonProperty("isActive")
+    private Boolean isActive;
     private Set<String> roles;
-    private String provisionedBy;
-    private Instant provisionedAt;
     private Instant createdAt;
 }

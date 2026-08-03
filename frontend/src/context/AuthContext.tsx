@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react'
+import { callLogout } from '../lib/api/client'
 
 interface AdminUser {
   name: string
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('admin_user')
     setToken(null)
     setUser(null)
+    callLogout().catch(() => {})
   }, [])
 
   return (

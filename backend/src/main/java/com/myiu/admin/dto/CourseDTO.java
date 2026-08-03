@@ -1,5 +1,6 @@
 package com.myiu.admin.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,7 +16,8 @@ public class CourseDTO {
     private String semester;
     private String description;
     private String coverColor;
-    private boolean isActive;
+    @JsonProperty("isActive")
+    private Boolean isActive;
     private UUID creatorId;
     private String creatorName;
     private long enrolledCount;

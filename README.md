@@ -1,79 +1,310 @@
 # myIU Admin Portal
 
-Standalone admin portal for managing the myIU university system. Connects to the same PostgreSQL database as the main `myIU` portal.
+Standalone admin dashboard for managing the myIU university system. Connects to the same PostgreSQL database as the main `myIU` portal but runs as a completely separate application.
+
+See also: [myIU portal README](../myIU/README.md)
 
 ---
 
-## Stack
-| Layer    | Technology |
-|----------|------------|
-| Backend  | Java 21, Spring Boot 3.4.1, Spring Security 6, JWT |
+## Architecture
+
+```
+myIU-admin/
+├── backend/    :8081   Spring Boot — email/password auth, admin JWT
+└── frontend/   :3000   React + Vite — proxies /api → localhost:8081
+```
+
+The admin does **not** use Microsoft SSO. Traditional email + password login, separate JWT from the portal.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Java 21 (Eclipse Temurin LTS), Spring Boot 3.4.1, Spring Security 6 |
+| Auth | Email/password → BCrypt verify → JWT (jjwt 0.12.5) |
+| Database | Shared PostgreSQL `myIU_dev` — read/write, no Flyway (schema owned by portal) |
+| Cache | Caffeine (L1 in-process) via Spring Cache — `@Cacheable` on hot read paths |
+| Async | `@EnableAsync` with bounded `ThreadPoolTaskExecutor` (CPU×2 core / CPU×4 max) |
 | Frontend | React 18, TypeScript, Vite 5, TailwindCSS 3 |
-| Database | Shared PostgreSQL with myIU (read/write, no Flyway here) |
+| Frontend libs | TanStack React Query v5, Axios, Lucide React, react-world-flags |
 
 ---
 
 ## Features
-| Module | What it does |
-|--------|-------------|
-| **Users** | List, search, filter by role/status, edit name/roles, activate/deactivate |
-| **Provision** | Upload Excel to create or deactivate users in bulk |
-| **Courses** | Create, edit, toggle active, delete courses — assigns lecturer |
-| **Posts** | Browse all posts with engagement stats, delete for moderation |
-| **Dashboard** | Stats overview + recent activity |
+
+| Module | Description |
+|---|---|
+| **Users** | List, search, filter by role/status; edit name/roles; activate/deactivate; bulk-add up to 50 users manually |
+| **Courses** | Create, edit, toggle active, assign lecturer, delete |
+| **Enrollments** | Browse course groups and group members |
+| **Grades** | Browse course grades per student |
+| **Posts** | Browse all posts, delete for moderation |
+| **Comments** | Browse all comments, delete for moderation |
+| **Forms** | Manage form templates (CRUD, toggle active); review student submissions (approve/reject with reason) |
+| **Notifications** | Broadcast system notifications to all users; browse notification history |
 
 ---
 
-## Getting Started
+## Local setup
 
 ### Prerequisites
-- Java 21+, Node.js 18+
-- myIU backend must have run at least once to create the DB schema
+
+- **Java 21** — Eclipse Temurin LTS (`C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot`)
+- Node.js 18+
+- myIU portal backend must have run at least once to create the DB schema via Flyway
+
+> **Important on Windows:** Lombok is incompatible with JDK 26+. Always run Maven with JDK 21:
+> ```powershell
+> $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot"
+> $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+> ```
 
 ### 1. Backend
+
 ```powershell
 cd backend
-copy .env.example .env
-# Edit .env with your DB credentials + JWT_SECRET
-.\mvnw.cmd spring-boot:run
+copy .env.example .env    # if .env doesn't exist yet
+
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot"
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+.\mvnw.cmd clean spring-boot:run
 # → http://localhost:8081
 ```
 
-Default admin account is created automatically on first start:
-- Email: `admin@iu.edu.vn`
-- Password: `Admin@123`
+On first start, `DataInitializer` creates the default admin account:
 
-> **Change the password** after first login via your DB tool.
+| Field | Value |
+|---|---|
+| Email | `admin@iu.edu.vn` |
+| Password | `Admin@123` |
+
+> If login fails, the account may have been created previously with a different password.
+> Reset: `DELETE FROM admin_users;` in psql, then restart the backend.
 
 ### 2. Frontend
-```bash
+
+```powershell
 cd frontend
 npm install
 npm run dev
 # → http://localhost:3000
 ```
 
+Vite proxies all `/api/*` requests to `http://localhost:8081`. The backend must be running before using the frontend.
+
 ---
 
-## API Endpoints
+## Authentication
+
+Admin auth is completely separate from the portal's Microsoft SSO.
 
 ```
-POST   /api/auth/login                  Public — returns JWT
-GET    /api/dashboard/stats             Dashboard aggregate stats
-GET    /api/users                       List users (search, role, active, page)
-GET    /api/users/lecturers             All active lecturers (for course dropdown)
-GET    /api/users/:id                   Get user
-PUT    /api/users/:id                   Update user (name, roles, isActive)
-PUT    /api/users/:id/toggle-active     Toggle active status
-POST   /api/provision/upload            Upload Excel file
-GET    /api/courses                     List courses (search, active, page)
-GET    /api/courses/:id                 Get course
-POST   /api/courses                     Create course
-PUT    /api/courses/:id                 Update course
-DELETE /api/courses/:id                 Delete course
-PUT    /api/courses/:id/toggle-active   Toggle active status
-GET    /api/posts                       List posts with engagement counts
-DELETE /api/posts/:id                   Delete post (moderation)
+1. POST /api/auth/login  { email, password }
+2. Backend: find AdminUser by email → BCrypt verify → generate JWT
+3. Frontend: stores token in localStorage as "admin_token"
+4. All subsequent requests: Authorization: Bearer <token>
+5. JwtAuthFilter validates token on every protected route
 ```
+
+---
+
+## Environment variables
+
+File: `backend/.env`
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `8081` | Server port |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/myIU_dev` | PostgreSQL connection |
+| `DB_USERNAME` | `postgres` | DB user |
+| `DB_PASSWORD` | `postgres` | DB password |
+| `JWT_SECRET` | `admin-super-secret-key-...` | Min 256-bit key — change in production |
+| `ADMIN_FRONTEND_URL` | `http://localhost:3000` | CORS allowed origin |
+
+---
+
+## API endpoints
 
 All endpoints except `/api/auth/login` require `Authorization: Bearer <token>`.
+
+```
+# Auth
+POST   /api/auth/login                          Login — returns JWT + admin name/email
+
+# Users
+GET    /api/users                               List (search, role, active, page, size)
+GET    /api/users/lecturers                     All active lecturers (for Courses dropdown)
+GET    /api/users/{id}                          Get single user
+POST   /api/users                               Create user
+PUT    /api/users/{id}                          Update user (name, roles, isActive)
+PUT    /api/users/{id}/toggle-active            Toggle active status
+DELETE /api/users/{id}                          Delete user
+
+# Courses
+GET    /api/courses                             List (search, active, page, size)
+GET    /api/courses/{id}                        Get single course
+POST   /api/courses                             Create course
+PUT    /api/courses/{id}                        Update course
+PUT    /api/courses/{id}/toggle-active          Toggle active status
+DELETE /api/courses/{id}                        Delete course
+
+# Enrollments
+GET    /api/enrollments/groups                  List course groups (courseId, search, page, size)
+GET    /api/enrollments/members                 List group members (courseId, groupId, search, page, size)
+
+# Grades
+GET    /api/grades                              List grades (courseId, search, page, size)
+
+# Posts
+GET    /api/posts                               List (search, page, size)
+DELETE /api/posts/{id}                          Delete post (moderation)
+
+# Comments
+GET    /api/comments                            List (search, page, size)
+DELETE /api/comments/{id}                       Delete comment (moderation)
+
+# Forms
+GET    /api/forms/templates                     List templates (search, active, page, size)
+POST   /api/forms/templates                     Create template
+PUT    /api/forms/templates/{id}                Update template
+PUT    /api/forms/templates/{id}/toggle-active  Toggle active
+DELETE /api/forms/templates/{id}                Delete template
+GET    /api/forms/submissions                   List submissions (search, status, page, size)
+PUT    /api/forms/submissions/{id}/status       Approve or reject submission
+
+# Notifications
+GET    /api/notifications                       List (search, type, page, size)
+POST   /api/notifications/broadcast             Broadcast to all users
+```
+
+### Pagination
+
+All list endpoints support:
+- `page` (0-indexed, default 0)
+- `size` (default 20)
+- `search` (partial match on relevant fields)
+
+---
+
+## Project structure
+
+```
+myIU-admin/
+├── backend/
+│   ├── src/main/java/com/myiu/admin/
+│   │   ├── config/
+│   │   │   ├── AsyncConfig.java              # Bounded ThreadPoolTaskExecutor for @Async
+│   │   │   ├── CacheConfig.java              # Caffeine CacheManager (L1 in-process cache)
+│   │   │   ├── DataInitializer.java          # Creates default admin@iu.edu.vn on first start
+│   │   │   ├── GlobalExceptionHandler.java
+│   │   │   ├── PasswordEncoderConfig.java
+│   │   │   ├── RequestIdFilter.java          # X-Request-ID correlation header (MDC)
+│   │   │   └── SecurityConfig.java           # JWT filter, CORS, security headers
+│   │   ├── controller/
+│   │   │   ├── AuthController.java
+│   │   │   ├── CommentController.java
+│   │   │   ├── CourseController.java
+│   │   │   ├── EnrollmentController.java
+│   │   │   ├── FormController.java
+│   │   │   ├── GradeController.java
+│   │   │   ├── NotificationController.java
+│   │   │   ├── PostController.java
+│   │   │   └── UserController.java
+│   │   ├── security/
+│   │   │   ├── AdminUserDetailsService.java
+│   │   │   ├── JwtAuthFilter.java
+│   │   │   └── JwtService.java               # Key cached via @PostConstruct
+│   │   ├── entity/
+│   │   │   ├── AdminUser.java                # Separate from portal's User entity
+│   │   │   ├── AdminNotification.java
+│   │   │   ├── Comment.java
+│   │   │   ├── Course.java
+│   │   │   ├── CourseGrade.java
+│   │   │   ├── CourseGroup.java
+│   │   │   ├── FormSubmission.java
+│   │   │   ├── FormTemplate.java
+│   │   │   ├── GroupMember.java
+│   │   │   ├── Post.java
+│   │   │   └── User.java                     # Portal users (read/write)
+│   │   ├── service/
+│   │   │   ├── AuthService.java
+│   │   │   ├── CommentService.java
+│   │   │   ├── CourseService.java            # @Cacheable on getById
+│   │   │   ├── EnrollmentService.java
+│   │   │   ├── FormService.java
+│   │   │   ├── GradeService.java
+│   │   │   ├── NotificationService.java
+│   │   │   ├── PostService.java              # Parallel like/comment counts via CompletableFuture
+│   │   │   └── UserService.java              # @Cacheable on getById + lecturers list
+│   │   ├── repository/
+│   │   └── dto/
+│   ├── src/main/resources/
+│   │   ├── application.yml                   # HikariCP tuning, GZIP, Caffeine, JPA batch
+│   │   └── db/
+│   │       └── indexes.sql                   # CREATE INDEX CONCURRENTLY — run once on DB
+│   └── .env
+└── frontend/
+    └── src/
+        ├── _auth/
+        │   └── LoginPage.tsx
+        ├── _root/
+        │   └── pages/
+        │       ├── index.ts                  # Barrel — exports all pages
+        │       ├── CommentsPage.tsx
+        │       ├── CoursesPage.tsx
+        │       ├── EnrollmentsPage.tsx
+        │       ├── FormsPage.tsx
+        │       ├── GradesPage.tsx
+        │       ├── NotificationsAdminPage.tsx
+        │       ├── PostsPage.tsx
+        │       └── UsersPage.tsx
+        ├── components/
+        │   └── shared/
+        │       ├── index.ts                  # Barrel
+        │       ├── Layout.tsx                # Sidebar, nav, language switcher
+        │       ├── Pagination.tsx
+        │       └── ProtectedRoute.tsx
+        ├── constants/
+        │   └── ui.ts                         # Shared enums, colors, limits
+        ├── context/
+        │   └── AuthContext.tsx               # Admin auth state (separate from portal)
+        ├── lib/
+        │   ├── api/
+        │   │   └── client.ts                 # Axios instance, proxy /api → :8081
+        │   ├── react-query/
+        │   │   └── queriesAndMutations.ts    # All TanStack Query hooks (24 hooks, QUERY_KEYS)
+        │   └── googleTranslate.ts
+        └── types/
+            └── index.ts                      # All TypeScript interfaces/types
+```
+
+---
+
+## Performance notes
+
+- **Caffeine L1 cache** — `getById` for User/Course and `getLecturers()` list are cached for 5 min. Cache is evicted on mutations.
+- **Parallel DB queries** — `PostService.toDTO()` runs `countLikes` + `countComments` via `CompletableFuture.allOf()` instead of sequential.
+- **N+1 prevention** — `GradeService` and `EnrollmentService` hoist shared lookups before stream operations.
+- **JWT key caching** — `JwtService` builds `SecretKey` once at startup via `@PostConstruct` instead of rebuilding on every request.
+- **HikariCP** — pool sized to 20 max connections with proper timeouts.
+- **GZIP** — server-side response compression enabled.
+- **Database indexes** — run `db/indexes.sql` once on the target database (uses `CREATE INDEX CONCURRENTLY` — no downtime).
+
+---
+
+## Security headers
+
+`SecurityConfig` sets: `HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Content-Security-Policy`, `Referrer-Policy`, `Permissions-Policy`.
+
+`RequestIdFilter` adds `X-Request-ID` (UUID) to every request/response and puts it in MDC for log correlation.
+
+---
+
+## Notes
+
+- **No Flyway in admin backend.** Schema is created by the portal's Flyway migrations (`myIU/backend-java/src/main/resources/db/migration/`). The admin backend sets `ddl-auto: none`.
+- **Roles stored without ROLE_ prefix** in the `users` table (`student`, `lecturer`). The portal's `UserDetailsServiceImpl` adds the prefix for Spring Security. Admin just reads the raw values.
+- **`is_active`** controls whether a portal user can log in. Deactivating from the admin UI sets this to `false`.
+- **Provisioned users** don't have a password — they log into the portal via Microsoft SSO, not via admin credentials.

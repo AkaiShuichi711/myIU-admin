@@ -4,38 +4,122 @@
 
 @layer base {
   * { box-sizing: border-box; }
-  body { @apply bg-slate-50 text-slate-900 antialiased; }
+  body {
+    background-color: #F4F6F8;
+    color: #111111;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  }
 }
 
 @layer components {
+
+  /* ── Buttons ─────────────────────────────────────────────────── */
   .btn-primary {
-    @apply bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: #0068FF;
+    color: #fff;
+    border-radius: 6px;
+    @apply px-4 py-[7px] text-sm font-medium transition-colors
+           disabled:opacity-40 disabled:cursor-not-allowed;
   }
+  .btn-primary:hover { background-color: #0055CC; }
+
   .btn-secondary {
-    @apply bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-4 py-2 rounded-lg text-sm font-medium transition-colors;
+    background-color: #fff;
+    color: #374151;
+    border: 1px solid #E0E4EB;
+    border-radius: 6px;
+    @apply px-4 py-[7px] text-sm font-medium transition-colors;
   }
+  .btn-secondary:hover { background-color: #F8F9FB; }
+
   .btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors;
+    background-color: #dc2626;
+    color: #fff;
+    border-radius: 6px;
+    @apply px-4 py-[7px] text-sm font-medium transition-colors;
   }
+  .btn-danger:hover { background-color: #b91c1c; }
+
+  /* ── Inputs ──────────────────────────────────────────────────── */
   .input {
-    @apply w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent;
+    width: 100%;
+    border: 1px solid #E0E4EB;
+    background-color: #fff;
+    border-radius: 6px;
+    @apply px-3 py-[7px] text-sm
+           focus:outline-none focus:ring-1
+           placeholder:text-slate-400 transition-colors;
+    --tw-ring-color: #0068FF;
   }
+  .input:focus { border-color: #0068FF; }
+
+  /* ── Cards ───────────────────────────────────────────────────── */
   .card {
-    @apply bg-white rounded-xl border border-slate-200 shadow-sm;
+    background-color: #fff;
+    border: 1px solid #E0E4EB;
+    border-radius: 10px;
+    overflow: hidden;
   }
-  .badge-active {
-    @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700;
+
+  /* ── Badges ──────────────────────────────────────────────────── */
+  .badge-active   { @apply inline-flex items-center text-xs font-medium; color: #16a34a; }
+  .badge-inactive { @apply inline-flex items-center text-xs font-medium; color: #ef4444; }
+  .badge-student  { @apply inline-flex items-center text-xs font-medium text-blue-600; }
+  .badge-lecturer { @apply inline-flex items-center text-xs font-medium text-purple-600; }
+  .badge-admin    { @apply inline-flex items-center text-xs font-medium text-orange-600; }
+
+  /* ── Modal ───────────────────────────────────────────────────── */
+  .modal-backdrop {
+    @apply fixed inset-0 flex items-center justify-center z-50 p-4;
+    background-color: rgba(0,0,0,0.45);
   }
-  .badge-inactive {
-    @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500;
+  .modal-box {
+    background-color: #fff;
+    border: 1px solid #E0E4EB;
+    border-radius: 12px;
+    @apply w-full shadow-xl overflow-hidden;
   }
-  .badge-student {
-    @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700;
+  .modal-header {
+    border-bottom: 1px solid #E0E4EB;
+    @apply px-6 py-4 flex items-center justify-between;
   }
-  .badge-lecturer {
-    @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700;
+  .modal-body  { @apply px-6 py-5 space-y-4; }
+  .modal-footer {
+    border-top: 1px solid #E0E4EB;
+    @apply px-6 py-4 flex gap-3 justify-end;
   }
-  .badge-admin {
-    @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700;
+
+  /* ── Alert strips ────────────────────────────────────────────── */
+  .alert-error {
+    @apply px-4 py-2.5 text-sm;
+    background-color: #fef2f2;
+    border-left: 3px solid #ef4444;
+    border-radius: 6px;
+    color: #b91c1c;
+  }
+  .alert-success {
+    @apply px-4 py-2.5 text-sm;
+    background-color: #f0fdf4;
+    border-left: 3px solid #22c55e;
+    border-radius: 6px;
+    color: #15803d;
+  }
+
+  /* ── Tab strip ───────────────────────────────────────────────── */
+  .tab-strip {
+    @apply flex mb-6;
+    border-bottom: 1px solid #E0E4EB;
+  }
+  .tab-item {
+    @apply px-5 py-2.5 text-sm font-medium text-slate-500
+           border-b-2 border-transparent -mb-px
+           hover:text-slate-800 transition-colors cursor-pointer;
+  }
+  .tab-item-active {
+    color: #0068FF;
+    border-bottom: 2px solid #0068FF;
+    @apply -mb-px;
   }
 }

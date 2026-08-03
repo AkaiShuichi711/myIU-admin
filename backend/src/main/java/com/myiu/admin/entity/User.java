@@ -9,7 +9,13 @@ import java.time.Instant;
 import java.util.*;
 
 @Entity
-@Table(name = "users")
+@Table(
+    name = "users",
+    indexes = {
+        @Index(name = "idx_users_email",     columnList = "email"),
+        @Index(name = "idx_users_is_active", columnList = "is_active"),
+    }
+)
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class User {
 

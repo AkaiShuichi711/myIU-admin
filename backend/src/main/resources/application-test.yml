@@ -1,0 +1,26 @@
+# ─── ADMIN · TEST ────────────────────────────────────────────────
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/myiu_test}
+    username: ${TEST_DB_USERNAME:postgres}
+    password: ${TEST_DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 3
+  jpa:
+    hibernate:
+      ddl-auto: none
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:test-admin-secret-key-min-256-bits-not-for-production-use-ever}
+    expiration: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${ADMIN_FRONTEND_URL:http://localhost:3000}
+
+logging:
+  level:
+    com.myiu.admin: DEBUG
+
+springdoc:
+  swagger-ui:
+    enabled: false

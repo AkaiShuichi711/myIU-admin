@@ -1,4 +1,6 @@
 node_modules/
 dist/
 .env
+.env.local
 .DS_Store
+# .env.*.example files ARE committed (they document required variables)

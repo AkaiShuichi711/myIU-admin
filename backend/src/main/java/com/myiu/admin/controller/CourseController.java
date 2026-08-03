@@ -38,7 +38,7 @@ public class CourseController {
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<CourseDTO>> update(@PathVariable UUID id,
-                                                         @RequestBody SaveCourseRequest req) {
+                                                         @Valid @RequestBody SaveCourseRequest req) {
         return ResponseEntity.ok(ApiResponse.ok(courseService.update(id, req)));
     }
 

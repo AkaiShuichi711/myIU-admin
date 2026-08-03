@@ -1,5 +1,6 @@
 package com.myiu.admin.service;
 
+import com.myiu.admin.config.CacheConfig;
 import com.myiu.admin.dto.CourseDTO;
 import com.myiu.admin.dto.SaveCourseRequest;
 import com.myiu.admin.entity.Course;
@@ -7,13 +8,17 @@ import com.myiu.admin.entity.User;
 import com.myiu.admin.repository.CourseRepository;
 import com.myiu.admin.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class CourseService {
 
     private final CourseRepository courseRepo;
@@ -21,10 +26,11 @@ public class CourseService {
 
     public Page<CourseDTO> list(String search, Boolean active, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        String s = (search != null && search.isBlank()) ? null : search;
+        String s = (search == null || search.isBlank()) ? "" : search;
         return courseRepo.search(s, active, pageable).map(this::toDTO);
     }
 
+    @Cacheable(value = CacheConfig.CACHE_COURSE_BY_ID, key = "#id")
     public CourseDTO getById(UUID id) {
         return toDTO(courseRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Course not found: " + id)));
@@ -44,6 +50,7 @@ public class CourseService {
         return toDTO(courseRepo.save(course));
     }
 
+    @CacheEvict(value = CacheConfig.CACHE_COURSE_BY_ID, key = "#id")
     public CourseDTO update(UUID id, SaveCourseRequest req) {
         Course course = courseRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Course not found: " + id));
@@ -56,11 +63,13 @@ public class CourseService {
         return toDTO(courseRepo.save(course));
     }
 
+    @CacheEvict(value = CacheConfig.CACHE_COURSE_BY_ID, key = "#id")
     public void delete(UUID id) {
         if (!courseRepo.existsById(id)) throw new RuntimeException("Course not found: " + id);
         courseRepo.deleteById(id);
     }
 
+    @CacheEvict(value = CacheConfig.CACHE_COURSE_BY_ID, key = "#id")
     public CourseDTO toggleActive(UUID id) {
         Course course = courseRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Course not found: " + id));

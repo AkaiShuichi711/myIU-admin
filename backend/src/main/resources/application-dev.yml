@@ -1,0 +1,39 @@
+# ─── ADMIN · DEV ─────────────────────────────────────────────────
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      pool-name: myiu-admin-dev
+      maximum-pool-size: 10
+      minimum-idle: 3
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      keepalive-time: 60000
+  jpa:
+    hibernate:
+      ddl-auto: none
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${ADMIN_FRONTEND_URL}
+
+logging:
+  level:
+    root: INFO
+    com.myiu.admin: INFO
+    com.zaxxer.hikari: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{requestId:-}] %logger{30} - %msg%n"
+
+springdoc:
+  swagger-ui:
+    enabled: true

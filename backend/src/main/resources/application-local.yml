@@ -1,0 +1,36 @@
+# ─── ADMIN · LOCAL ───────────────────────────────────────────────
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/myiu_local}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      pool-name: myiu-admin-local
+      maximum-pool-size: 5
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: none              # admin never owns schema; portal's Flyway runs first
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:local-admin-dev-secret-key-min-256-bits-ONLY-for-localhost}
+    expiration: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${ADMIN_FRONTEND_URL:http://localhost:3000}
+
+logging:
+  level:
+    root: INFO
+    com.myiu.admin: DEBUG
+    com.zaxxer.hikari: WARN
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{requestId:-}] %logger{25} - %msg%n"
+
+springdoc:
+  swagger-ui:
+    enabled: true

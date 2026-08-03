@@ -1,15 +1,17 @@
 package com.myiu.admin.dto;
 
-import lombok.Builder;
-import lombok.Data;
-
 import java.util.List;
 
-@Data
-@Builder
-public class ProvisionResultDTO {
-    private int created;
-    private int reactivated;
-    private int deactivated;
-    private List<String> errors;
-}
+public record ProvisionResultDTO(
+        int createAttempted,
+        int createSucceeded,
+        int createSkipped,
+        boolean createLimitHit,
+        int deleteAttempted,
+        int deleteSucceeded,
+        int deleteSkipped,
+        boolean deleteLimitHit,
+        List<String> created,
+        List<String> deactivated,
+        List<String> errors
+) {}

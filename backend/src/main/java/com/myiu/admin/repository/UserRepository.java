@@ -21,11 +21,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("""
             SELECT DISTINCT u FROM User u
-            WHERE (:search IS NULL OR LOWER(u.name) LIKE LOWER(CONCAT('%', :search, '%'))
+            WHERE ('' = :search
+                   OR LOWER(u.name) LIKE LOWER(CONCAT('%', :search, '%'))
                    OR LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%'))
                    OR LOWER(u.username) LIKE LOWER(CONCAT('%', :search, '%')))
             AND (:active IS NULL OR u.isActive = :active)
-            AND (:role IS NULL OR :role MEMBER OF u.roles)
+            AND ('' = :role OR :role MEMBER OF u.roles)
             ORDER BY u.createdAt DESC
             """)
     Page<User> search(@Param("search") String search,
@@ -41,4 +42,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("SELECT u FROM User u ORDER BY u.createdAt DESC")
     List<User> findRecent(Pageable pageable);
+
+    long countByIsActive(boolean isActive);
 }

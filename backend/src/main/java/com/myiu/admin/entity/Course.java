@@ -9,7 +9,13 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "courses")
+@Table(
+    name = "courses",
+    indexes = {
+        @Index(name = "idx_courses_is_active",  columnList = "is_active"),
+        @Index(name = "idx_courses_creator_id", columnList = "creator_id"),
+    }
+)
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Course {
 

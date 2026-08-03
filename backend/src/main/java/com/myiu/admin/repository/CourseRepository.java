@@ -13,7 +13,7 @@ public interface CourseRepository extends JpaRepository<Course, UUID> {
 
     @Query("""
             SELECT c FROM Course c
-            WHERE (:search IS NULL OR LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%'))
+            WHERE ('' = :search OR LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%'))
                    OR LOWER(c.code) LIKE LOWER(CONCAT('%', :search, '%')))
             AND (:active IS NULL OR c.isActive = :active)
             ORDER BY c.createdAt DESC
@@ -24,4 +24,6 @@ public interface CourseRepository extends JpaRepository<Course, UUID> {
 
     @Query(value = "SELECT COUNT(*) FROM course_enrollments WHERE course_id = :courseId", nativeQuery = true)
     long countEnrolled(@Param("courseId") UUID courseId);
+
+    long countByIsActive(boolean isActive);
 }

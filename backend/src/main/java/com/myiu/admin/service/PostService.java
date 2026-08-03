@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +34,9 @@ public class PostService {
     }
 
     private PostSummaryDTO toDTO(Post p) {
+        CompletableFuture<Long> likes    = CompletableFuture.supplyAsync(() -> postRepo.countLikes(p.getId()));
+        CompletableFuture<Long> comments = CompletableFuture.supplyAsync(() -> postRepo.countComments(p.getId()));
+        CompletableFuture.allOf(likes, comments).join();
         return PostSummaryDTO.builder()
                 .id(p.getId())
                 .creatorId(p.getCreator().getId())
@@ -40,8 +44,8 @@ public class PostService {
                 .creatorEmail(p.getCreator().getEmail())
                 .caption(p.getCaption())
                 .location(p.getLocation())
-                .likeCount(postRepo.countLikes(p.getId()))
-                .commentCount(postRepo.countComments(p.getId()))
+                .likeCount(likes.join())
+                .commentCount(comments.join())
                 .createdAt(p.getCreatedAt())
                 .build();
     }

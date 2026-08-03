@@ -1,27 +1,85 @@
-server:
-  port: ${PORT:8081}
-
+# ─────────────────────────────────────────────────────────────────
+#  BASE CONFIG — admin backend, profile-neutral
+#  Active profile: SPRING_PROFILES_ACTIVE env var
+# ─────────────────────────────────────────────────────────────────
 spring:
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/myIU_dev}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
-    driver-class-name: org.postgresql.Driver
+  profiles:
+    default: local
+
   jpa:
-    hibernate:
-      ddl-auto: none
+    open-in-view: false
+    show-sql: false
     properties:
       hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
       hibernate.jdbc.time_zone: UTC
-    open-in-view: false
+      hibernate.jdbc.batch_size: 25
+      hibernate.order_inserts: true
+      hibernate.order_updates: true
+      hibernate.jdbc.batch_versioned_data: true
+      hibernate.generate_statistics: false
+
+  cache:
+    type: caffeine
+    caffeine:
+      # W-TinyLFU eviction (Caffeine) — better cache hit ratio than LRU
+      # for temporal access patterns (frequently accessed records stay hot)
+      spec: maximumSize=1000,expireAfterWrite=5m,recordStats
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  threads:
+    virtual:
+      enabled: true
+
+  # GZIP — standard at every major API company, free latency reduction
+  server:
+    compression:
+      enabled: true
+      mime-types: application/json,application/xml,text/plain
+      min-response-size: 1024
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: myiu-admin
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
 
 app:
-  jwt:
-    secret: ${JWT_SECRET:admin-dev-secret-change-in-prod-must-be-256bit-long}
-    expiration: 86400000
-  cors:
-    allowed-origins: ${ADMIN_FRONTEND_URL:http://localhost:3000}
+  storage:
+    upload-dir: ${UPLOAD_DIR:./uploads}
+    base-url: ${APP_BASE_URL:http://localhost:8081}
 
-spring.servlet.multipart:
-  max-file-size: 10MB
-  max-request-size: 10MB
+# Default admin account — seeded on first boot only (DataInitializer)
+# Override with env vars; CHANGE ALL VALUES BEFORE PRODUCTION
+admin:
+  default:
+    email: ${ADMIN_DEFAULT_EMAIL:admin@iu.edu.vn}
+    password: ${ADMIN_DEFAULT_PASSWORD:Admin@123}
+    name: ${ADMIN_DEFAULT_NAME:Admin}
+
+# Token-bucket rate limits — override per environment
+rate-limit:
+  login:
+    capacity: ${RATE_LIMIT_LOGIN_CAPACITY:5}
+  general:
+    capacity: ${RATE_LIMIT_GENERAL_CAPACITY:120}
