@@ -12,7 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,11 +27,15 @@ public class GradeService {
 
     public Page<CourseGradeDTO> list(UUID courseId, String search, int page, int size) {
         String s = (search == null || search.isBlank()) ? "" : search;
-        final String resolvedCourseName = (courseId != null)
-                ? courseRepo.findById(courseId).map(Course::getName).orElse(null)
-                : null;
-        return gradeRepo.search(courseId, s, PageRequest.of(page, size))
-                .map(g -> toDTO(g, resolvedCourseName));
+        Page<CourseGrade> grades = gradeRepo.search(courseId, s, PageRequest.of(page, size));
+
+        Set<UUID> courseIds = grades.getContent().stream()
+                .map(CourseGrade::getCourseId)
+                .collect(Collectors.toSet());
+        Map<UUID, String> nameMap = courseRepo.findAllById(courseIds).stream()
+                .collect(Collectors.toMap(Course::getId, Course::getName));
+
+        return grades.map(g -> toDTO(g, nameMap.get(g.getCourseId())));
     }
 
     public CourseGradeDTO upsert(UpsertGradeRequest req) {

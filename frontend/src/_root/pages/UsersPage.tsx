@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
 import {
   Pencil, Lock, LockOpen, X, Check, Plus, ChevronDown,
   UserPlus, Users, Trash2, AlertCircle,
@@ -516,12 +517,18 @@ export default function UsersPage() {
   })
 
   const bulkDeleteMutation = useMutation({
-    mutationFn: (ids: string[]) => Promise.all(ids.map(id => api.delete(`/users/${id}`))),
+    mutationFn: async (ids: string[]) => {
+      const results = await Promise.allSettled(ids.map(id => api.delete(`/users/${id}`)))
+      const failed = results.filter(r => r.status === 'rejected').length
+      if (failed > 0) throw new Error(`${failed} user(s) could not be deleted`)
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['users'] })
       setSelected(new Set())
       setDeleteTarget(null)
+      toast.success('Users deleted successfully')
     },
+    onError: (err: Error) => toast.error(err.message ?? 'Failed to delete users'),
   })
 
   const users      = data?.content ?? []
