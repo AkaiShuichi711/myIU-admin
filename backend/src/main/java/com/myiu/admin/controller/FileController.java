@@ -45,7 +45,9 @@ public class FileController {
         Path dest = dir.resolve(storedName);
         Files.copy(file.getInputStream(), dest, StandardCopyOption.REPLACE_EXISTING);
 
-        String url = baseUrl + "/api/files/" + storedName;
+        // URL trỏ về portal backend (/api/storage/files/) để frontend portal có thể serve trực tiếp.
+        // Yêu cầu cả hai backend dùng chung UPLOAD_DIR (ví dụ: Docker shared volume).
+        String url = baseUrl + "/api/storage/files/" + storedName;
         return ResponseEntity.ok(ApiResponse.ok(Map.of(
                 "url", url,
                 "fileName", original != null ? original : storedName

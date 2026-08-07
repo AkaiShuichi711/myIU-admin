@@ -66,7 +66,9 @@ springdoc:
 app:
   storage:
     upload-dir: ${UPLOAD_DIR:./uploads}
-    base-url: ${APP_BASE_URL:http://localhost:8081}
+    # base-url trỏ về portal backend — URL tạo ra sẽ dùng /api/storage/files/
+    # Cả hai backend phải dùng chung UPLOAD_DIR (Docker volume hoặc cùng thư mục tuyệt đối)
+    base-url: ${APP_BASE_URL:http://localhost:8080}
 
 # Default admin account — seeded on first boot only (DataInitializer)
 # Override with env vars; CHANGE ALL VALUES BEFORE PRODUCTION
