@@ -304,7 +304,11 @@ myIU-admin/
 
 ## Notes
 
-- **No Flyway in admin backend.** Schema is created by the portal's Flyway migrations (`myIU/backend-java/src/main/resources/db/migration/`). The admin backend sets `ddl-auto: none`.
+- **No Flyway in admin backend.** Schema is created by the portal's Flyway migrations (`myIU/backend/src/main/resources/db/migration/`). The admin backend sets `ddl-auto: none`. **Always run the portal backend first** on a fresh DB so the schema exists before starting the admin backend.
 - **Roles stored without ROLE_ prefix** in the `users` table (`student`, `lecturer`). The portal's `UserDetailsServiceImpl` adds the prefix for Spring Security. Admin just reads the raw values.
 - **`is_active`** controls whether a portal user can log in. Deactivating from the admin UI sets this to `false`.
 - **Provisioned users** don't have a password — they log into the portal via Microsoft SSO, not via admin credentials.
+- **Admin backend runs on port 8081 — it must be started separately.** The portal backend (`:8080`) does not start or depend on the admin backend. If the admin frontend shows a "Network Error" when creating users, the admin backend (`myIU-admin/backend`) is not running.
+- **`@Transactional(readOnly = true)` on CourseService** — `spring.jpa.open-in-view: false` is set, so `CourseService.getAll()` and `CourseService.getById()` must have `@Transactional(readOnly = true)` to avoid `LazyInitializationException` when traversing JPA relations. If you add a service method that reads related entities, annotate it too.
+- **`GradeService` — avoid N+1 on course name** — resolve course names per-row inside the stream, not from a single cached `Course` object outside the stream. The old pattern looked up course name once and reused it for all rows (wrong when a grade query spans multiple courses).
+- **Bulk delete uses `Promise.allSettled`** — the frontend sends one `DELETE` per item and waits for all to settle (not `Promise.all`). This means a partial failure is shown in the UI instead of aborting the whole batch. Keep this behavior — changing to `Promise.all` will break bulk-delete UX.
