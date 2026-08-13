@@ -5,7 +5,6 @@ import { ProtectedRoute, Layout } from './components/shared'
 import LoginPage from './_auth/LoginPage'
 import {
   DashboardPage,
-  ProvisionPage,
   UsersPage,
   CoursesPage,
   FormsPage,
@@ -31,7 +30,6 @@ export default function App() {
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard"     element={<DashboardPage />} />
               <Route path="/users"         element={<UsersPage />} />
-              <Route path="/provision"     element={<ProvisionPage />} />
               <Route path="/courses"       element={<CoursesPage />} />
               <Route path="/forms"         element={<FormsPage />} />
               <Route path="/comments"      element={<CommentsPage />} />

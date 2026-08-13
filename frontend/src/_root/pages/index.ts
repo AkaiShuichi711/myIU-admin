@@ -1,5 +1,4 @@
 export { default as DashboardPage } from './DashboardPage'
-export { default as ProvisionPage } from './ProvisionPage'
 export { default as CoursesPage } from './CoursesPage'
 export { default as SessionsPage } from './SessionsPage'
 export { default as CommentsPage } from './CommentsPage'

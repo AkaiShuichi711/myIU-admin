@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import {
   Users, BookOpen, FileText, ClipboardList,
   LogOut, MessageSquare, BarChart2, UserCheck, Bell, Headset, ShieldCheck,
-  ChevronLeft, ChevronRight, ChevronUp, LayoutDashboard, Upload,
+  ChevronLeft, ChevronRight, ChevronUp, LayoutDashboard,
 } from 'lucide-react'
 import Flag from 'react-world-flags'
 import { LANGUAGES, getSavedLang, changeLanguage } from '../../lib/googleTranslate'
@@ -19,8 +19,7 @@ const navSections = [
   {
     label: 'Users',
     items: [
-      { to: '/users',     label: 'Users',       icon: Users },
-      { to: '/provision', label: 'Provision',   icon: Upload },
+      { to: '/users', label: 'Users', icon: Users },
     ],
   },
   {
