@@ -229,17 +229,3 @@ export interface StatsDTO {
   activeSessions: number
   pendingForms: number
 }
-
-export interface ProvisionResult {
-  createAttempted: number
-  createSucceeded: number
-  createSkipped: number
-  createLimitHit: boolean
-  deleteAttempted: number
-  deleteSucceeded: number
-  deleteSkipped: number
-  deleteLimitHit: boolean
-  created: string[]
-  deactivated: string[]
-  errors: string[]
-}

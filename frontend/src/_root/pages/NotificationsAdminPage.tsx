@@ -148,13 +148,13 @@ export default function NotificationsAdminPage() {
                   {n.linkTo && <p className="text-[#0068FF] text-xs mt-0.5">{n.linkTo}</p>}
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium ${NOTIFICATION_TYPE_COLOR[n.type] ?? 'bg-slate-100 text-slate-600'}`}>
+                  <span className={`inline-flex items-center text-xs font-medium ${NOTIFICATION_TYPE_COLOR[n.type] ?? 'text-slate-500'}`}>
                     {n.type}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-slate-500 text-xs font-mono">{n.userId.slice(0, 8)}…</td>
                 <td className="px-4 py-3">
-                  <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium ${n.read ? 'bg-slate-100 text-slate-500' : 'bg-blue-100 text-blue-700'}`}>
+                  <span className={`inline-flex items-center text-xs font-medium ${n.read ? 'text-slate-400' : 'text-blue-600 font-semibold'}`}>
                     {n.read ? 'Read' : 'Unread'}
                   </span>
                 </td>

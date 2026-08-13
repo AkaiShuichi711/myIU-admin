@@ -30,6 +30,14 @@ public class LoginSession {
     @Column(name = "country_code", length = 10)
     private String countryCode;
 
+    // Precise location — populated by the portal backend only if the user
+    // granted browser GPS permission after login. Admin never writes these.
+    private Double latitude;
+    private Double longitude;
+    private String province;
+    private String district;
+    private String ward;
+
     @Column(length = 100)
     private String browser;
 

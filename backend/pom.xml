@@ -110,13 +110,6 @@
             <version>8.10.1</version>
         </dependency>
 
-        <!-- Apache POI — Excel (.xlsx) parsing for user provisioning -->
-        <dependency>
-            <groupId>org.apache.poi</groupId>
-            <artifactId>poi-ooxml</artifactId>
-            <version>5.3.0</version>
-        </dependency>
-
         <!-- ── Test ── -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

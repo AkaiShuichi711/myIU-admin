@@ -417,18 +417,3 @@ export function useGetStats() {
     staleTime: 60_000,
   })
 }
-
-// ── Provisioning ──────────────────────────────────────────────────────────────
-
-export function useProvision() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (file: File) => {
-      const form = new FormData()
-      form.append('file', file)
-      return api.post<ApiResponse<import('../../types').ProvisionResult>>('/users/provision', form)
-        .then(r => r.data.data)
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEYS.users] }),
-  })
-}

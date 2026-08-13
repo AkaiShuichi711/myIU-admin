@@ -492,7 +492,7 @@ export default function UsersPage() {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  const { data, isPending } = useQuery({
+  const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['users', search, roleFilter, activeFilter, page, pageSize],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), size: String(pageSize) })
@@ -514,13 +514,24 @@ export default function UsersPage() {
       qc.invalidateQueries({ queryKey: ['users'] })
       setDeleteTarget(null)
     },
+    onError: (err: unknown) => {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      toast.error(msg ?? 'Failed to delete user')
+    },
   })
 
   const bulkDeleteMutation = useMutation({
     mutationFn: async (ids: string[]) => {
       const results = await Promise.allSettled(ids.map(id => api.delete(`/users/${id}`)))
-      const failed = results.filter(r => r.status === 'rejected').length
-      if (failed > 0) throw new Error(`${failed} user(s) could not be deleted`)
+      const rejected = results.filter(r => r.status === 'rejected') as PromiseRejectedResult[]
+      if (rejected.length > 0) {
+        // Surface the actual backend reason (e.g. FK constraint) instead of a bare count
+        const reasons = Array.from(new Set(rejected.map(r =>
+          (r.reason as { response?: { data?: { message?: string } } })?.response?.data?.message
+          ?? 'lỗi không xác định'
+        )))
+        throw new Error(`${rejected.length}/${ids.length} user(s) could not be deleted — ${reasons.join('; ')}`)
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['users'] })
@@ -655,6 +666,13 @@ export default function UsersPage() {
           <tbody>
             {isPending ? (
               <tr><td colSpan={6} className="text-center py-12 text-slate-400">Loading…</td></tr>
+            ) : isError ? (
+              <tr><td colSpan={6} className="text-center py-12">
+                <p className="text-red-500 font-medium">
+                  Failed to load users — {(error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'network or server error'}
+                </p>
+                <button className="btn-secondary mt-3" onClick={() => refetch()}>Retry</button>
+              </td></tr>
             ) : users.length === 0 ? (
               <tr><td colSpan={6} className="text-center py-12 text-slate-400">No users found</td></tr>
             ) : users.map(u => (
