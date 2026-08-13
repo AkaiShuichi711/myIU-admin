@@ -15,6 +15,11 @@ type SessionDetailDTO = {
   country?: string
   city?: string
   countryCode?: string
+  // Precise location — only present if the user granted browser GPS
+  // permission after login; reverse-geocoded down to province/district/ward.
+  province?: string
+  district?: string
+  ward?: string
   browser?: string
   browserVersion?: string
   os?: string
@@ -112,13 +117,13 @@ export default function SessionsPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Phiên đang hoạt động', value: stats?.activeSessions ?? '—', icon: <Activity size={16} className="text-green-500" />, color: 'bg-green-50 border-green-100' },
-          { label: 'Tổng phiên đăng nhập', value: stats?.totalSessions ?? '—', icon: <Users size={16} className="text-blue-500" />, color: 'bg-blue-50 border-blue-100' },
-          { label: 'Đã thu hồi', value: ((stats?.totalSessions ?? 0) - (stats?.activeSessions ?? 0)) || '—', icon: <ShieldOff size={16} className="text-slate-400" />, color: 'bg-slate-50 border-slate-200' },
+          { label: 'Phiên đang hoạt động', value: stats?.activeSessions ?? '—', icon: <Activity size={16} /> },
+          { label: 'Tổng phiên đăng nhập', value: stats?.totalSessions ?? '—', icon: <Users size={16} /> },
+          { label: 'Đã thu hồi', value: ((stats?.totalSessions ?? 0) - (stats?.activeSessions ?? 0)) || '—', icon: <ShieldOff size={16} /> },
         ].map(stat => (
-          <div key={stat.label} className={`rounded-xl border p-4 ${stat.color}`}>
+          <div key={stat.label} className="card p-4">
             <div className="flex items-center justify-between mb-2">
-              {stat.icon}
+              <div className="icon-chip">{stat.icon}</div>
             </div>
             <p className="text-2xl font-bold text-slate-800">{stat.value}</p>
             <p className="text-xs text-slate-500 mt-0.5">{stat.label}</p>
@@ -195,7 +200,9 @@ export default function SessionsPage() {
                       <div>
                         <div className="flex items-center gap-1 font-medium text-slate-700">
                           <Globe size={11} className="text-slate-400 shrink-0" />
-                          {s.city && s.city !== 'Unknown' ? `${s.city}, ${s.country}` : s.country || '—'}
+                          {[s.ward, s.district, s.province].filter(Boolean).join(', ')
+                            || (s.city === 'Resolving' || s.country === 'Resolving' ? 'Đang xác định...'
+                            : s.city && s.city !== 'Unknown' ? `${s.city}, ${s.country}` : s.country || '—')}
                         </div>
                         <div className="flex items-center gap-1 text-slate-400 mt-0.5">
                           <MapPin size={10} className="shrink-0" />
@@ -212,10 +219,8 @@ export default function SessionsPage() {
 
                     {/* Status */}
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[10px] ${
-                        s.revoked
-                          ? 'bg-slate-100 text-slate-500'
-                          : 'bg-green-100 text-green-700'
+                      <span className={`inline-flex items-center gap-1 font-semibold text-[10px] ${
+                        s.revoked ? 'text-slate-400' : 'text-green-600'
                       }`}>
                         {s.revoked ? <><ShieldOff size={9} /> Thu hồi</> : <><ShieldCheck size={9} /> Hoạt động</>}
                       </span>
