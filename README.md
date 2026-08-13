@@ -36,7 +36,7 @@ The admin does **not** use Microsoft SSO. Traditional email + password login, se
 
 | Module | Description |
 |---|---|
-| **Users** | List, search, filter by role/status; edit name/roles; activate/deactivate; bulk-add up to 50 users manually |
+| **Users** | List, search, filter by role/status; edit name/roles; activate/deactivate; bulk-add up to 50 users manually; delete (cascades through everything that user created — courses, grades, form templates, etc.) |
 | **Courses** | Create, edit, toggle active, assign lecturer, delete |
 | **Enrollments** | Browse course groups and group members |
 | **Grades** | Browse course grades per student |
@@ -44,6 +44,10 @@ The admin does **not** use Microsoft SSO. Traditional email + password login, se
 | **Comments** | Browse all comments, delete for moderation |
 | **Forms** | Manage form templates (CRUD, toggle active); review student submissions (approve/reject with reason) |
 | **Notifications** | Broadcast system notifications to all users; browse notification history |
+| **Sessions** | Monitor every portal user's login sessions across the whole system; revoke any session. Shows province/district/ward when the portal user granted browser GPS permission at login, otherwise falls back to IP-based city/country |
+| **Support** | List support tickets, update status/response |
+| **Dashboard** | KPI tiles — total/active users, students, lecturers, courses, open tickets, active sessions, pending forms |
+| **Files** | Multipart upload for form template attachments; download URLs point at the portal backend's storage endpoint (both share `UPLOAD_DIR`) |
 
 ---
 
@@ -140,7 +144,9 @@ GET    /api/users/{id}                          Get single user
 POST   /api/users                               Create user
 PUT    /api/users/{id}                          Update user (name, roles, isActive)
 PUT    /api/users/{id}/toggle-active            Toggle active status
-DELETE /api/users/{id}                          Delete user
+DELETE /api/users/{id}                          Delete user — cascades through everything they
+                                                 created (courses, grades, form templates...);
+                                                 409 with a specific reason if somehow still blocked
 
 # Courses
 GET    /api/courses                             List (search, active, page, size)
@@ -177,6 +183,23 @@ PUT    /api/forms/submissions/{id}/status       Approve or reject submission
 # Notifications
 GET    /api/notifications                       List (search, type, page, size)
 POST   /api/notifications/broadcast             Broadcast to all users
+
+# Sessions
+GET    /api/sessions                            List all sessions, newest first (page, size, showRevoked)
+GET    /api/sessions/user/{userId}              All sessions for one user
+GET    /api/sessions/stats                      { activeSessions, totalSessions }
+DELETE /api/sessions/{id}                       Revoke a session
+
+# Support
+GET    /api/support                             List tickets (status, search, page, size)
+PUT    /api/support/{id}/status                 Update status + response
+
+# Stats
+GET    /api/stats                               Dashboard KPI counts
+
+# Files
+POST   /api/files/upload                        Multipart upload (form template attachments)
+GET    /api/files/{filename}                    Serve an uploaded file (path-traversal guarded)
 ```
 
 ### Pagination
@@ -198,7 +221,8 @@ myIU-admin/
 │   │   │   ├── AsyncConfig.java              # Bounded ThreadPoolTaskExecutor for @Async
 │   │   │   ├── CacheConfig.java              # Caffeine CacheManager (L1 in-process cache)
 │   │   │   ├── DataInitializer.java          # Creates default admin@iu.edu.vn on first start
-│   │   │   ├── GlobalExceptionHandler.java
+│   │   │   ├── GlobalExceptionHandler.java   # + FK-violation → 409 with a human-readable reason
+│   │   │   │                                 #   (e.g. "là người tạo khóa học") instead of a bare 500
 │   │   │   ├── PasswordEncoderConfig.java
 │   │   │   ├── RequestIdFilter.java          # X-Request-ID correlation header (MDC)
 │   │   │   └── SecurityConfig.java           # JWT filter, CORS, security headers
@@ -207,11 +231,16 @@ myIU-admin/
 │   │   │   ├── CommentController.java
 │   │   │   ├── CourseController.java
 │   │   │   ├── EnrollmentController.java
+│   │   │   ├── FileController.java           # Multipart upload; serves via portal's storage URL scheme
 │   │   │   ├── FormController.java
 │   │   │   ├── GradeController.java
 │   │   │   ├── NotificationController.java
 │   │   │   ├── PostController.java
-│   │   │   └── UserController.java
+│   │   │   ├── SessionController.java        # List/revoke login sessions; reads precise GPS location
+│   │   │   │                                 #   fields if the portal user granted browser permission
+│   │   │   ├── StatsController.java          # Dashboard KPI counts
+│   │   │   ├── SupportController.java        # Support ticket list + status update
+│   │   │   └── UserController.java           # DELETE now cascades — see myIU's Gotcha #12
 │   │   ├── security/
 │   │   │   ├── AdminUserDetailsService.java
 │   │   │   ├── JwtAuthFilter.java
@@ -226,7 +255,10 @@ myIU-admin/
 │   │   │   ├── FormSubmission.java
 │   │   │   ├── FormTemplate.java
 │   │   │   ├── GroupMember.java
+│   │   │   ├── LoginSession.java             # + latitude/longitude/province/district/ward — read-only
+│   │   │   │                                 #   mirror; only the portal backend ever writes these
 │   │   │   ├── Post.java
+│   │   │   ├── SupportTicket.java
 │   │   │   └── User.java                     # Portal users (read/write)
 │   │   ├── service/
 │   │   │   ├── AuthService.java
@@ -235,8 +267,10 @@ myIU-admin/
 │   │   │   ├── EnrollmentService.java
 │   │   │   ├── FormService.java
 │   │   │   ├── GradeService.java
+│   │   │   ├── JwtBlacklistService.java      # jti blacklist — revokes token on logout
 │   │   │   ├── NotificationService.java
 │   │   │   ├── PostService.java              # Parallel like/comment counts via CompletableFuture
+│   │   │   ├── SupportService.java
 │   │   │   └── UserService.java              # @Cacheable on getById + lecturers list
 │   │   ├── repository/
 │   │   └── dto/
@@ -252,33 +286,45 @@ myIU-admin/
         ├── _root/
         │   └── pages/
         │       ├── index.ts                  # Barrel — exports all pages
+        │       ├── DashboardPage.tsx          # KPI tiles (neutral cards, no per-tile rainbow colors)
         │       ├── CommentsPage.tsx
         │       ├── CoursesPage.tsx
         │       ├── EnrollmentsPage.tsx
         │       ├── FormsPage.tsx
         │       ├── GradesPage.tsx
         │       ├── NotificationsAdminPage.tsx
+        │       ├── NotFoundPage.tsx
         │       ├── PostsPage.tsx
-        │       └── UsersPage.tsx
+        │       ├── SessionsPage.tsx           # Shows province/district/ward when the portal user
+        │       │                              #   granted GPS permission, else falls back to city/country
+        │       ├── SupportPage.tsx
+        │       └── UsersPage.tsx              # Bulk delete surfaces the real backend reason on
+        │                                      #   failure now, not just a bare count
         ├── components/
         │   └── shared/
         │       ├── index.ts                  # Barrel
+        │       ├── ErrorBoundary.tsx
         │       ├── Layout.tsx                # Sidebar, nav, language switcher
         │       ├── Pagination.tsx
         │       └── ProtectedRoute.tsx
         ├── constants/
-        │   └── ui.ts                         # Shared enums, colors, limits
+        │   └── ui.ts                         # Shared enums, limits — category/status colors are
+        │                                     #   text-only accents now, not pastel-filled badges
         ├── context/
         │   └── AuthContext.tsx               # Admin auth state (separate from portal)
         ├── lib/
         │   ├── api/
         │   │   └── client.ts                 # Axios instance, proxy /api → :8081
         │   ├── react-query/
-        │   │   └── queriesAndMutations.ts    # All TanStack Query hooks (24 hooks, QUERY_KEYS)
+        │   │   └── queriesAndMutations.ts    # All TanStack Query hooks, QUERY_KEYS
         │   └── googleTranslate.ts
         └── types/
             └── index.ts                      # All TypeScript interfaces/types
 ```
+
+> No Excel-based user provisioning anymore — the feature (UI page, `/api/users/provision` endpoint,
+> `UserProvisioningService`, Apache POI dependency) was removed entirely from both this repo and the
+> portal. Create/deactivate users one at a time from the Users page instead.
 
 ---
 
@@ -311,4 +357,6 @@ myIU-admin/
 - **Admin backend runs on port 8081 — it must be started separately.** The portal backend (`:8080`) does not start or depend on the admin backend. If the admin frontend shows a "Network Error" when creating users, the admin backend (`myIU-admin/backend`) is not running.
 - **`@Transactional(readOnly = true)` on CourseService** — `spring.jpa.open-in-view: false` is set, so `CourseService.getAll()` and `CourseService.getById()` must have `@Transactional(readOnly = true)` to avoid `LazyInitializationException` when traversing JPA relations. If you add a service method that reads related entities, annotate it too.
 - **`GradeService` — avoid N+1 on course name** — resolve course names per-row inside the stream, not from a single cached `Course` object outside the stream. The old pattern looked up course name once and reused it for all rows (wrong when a grade query spans multiple courses).
-- **Bulk delete uses `Promise.allSettled`** — the frontend sends one `DELETE` per item and waits for all to settle (not `Promise.all`). This means a partial failure is shown in the UI instead of aborting the whole batch. Keep this behavior — changing to `Promise.all` will break bulk-delete UX.
+- **Bulk delete uses `Promise.allSettled`** — the frontend sends one `DELETE` per item and waits for all to settle (not `Promise.all`). This means a partial failure is shown in the UI instead of aborting the whole batch. Keep this behavior — changing to `Promise.all` will break bulk-delete UX. It also now surfaces the *actual* backend reason per failure (deduped across items), not just a bare count — see `GlobalExceptionHandler.handleDataIntegrity()`.
+- **User deletion cascades** (portal migration `V11__cascade_user_deletes.sql`) — deleting a user deletes everything they created too: courses, course groups, course posts, grades they entered, form templates, plus their own form submissions/support tickets. This intentionally affects *other* users' data (deleting a lecturer deletes their course and every enrolled student's grades in it). If `DELETE /api/users/{id}` still 409s, `GlobalExceptionHandler` returns the specific FK reason (e.g. "là người tạo khóa học") instead of a generic 500 — read that message rather than assuming the delete is broken.
+- **`LoginSession.province/district/ward`** are read-only from this backend's point of view. Only the portal backend writes them (via opt-in browser GPS + Nominatim reverse geocoding after login) — the admin `SessionController` just displays whatever's already there. `null` is normal and expected whenever the portal user denied the location permission prompt; don't "fix" it by trying to populate these fields from here.
