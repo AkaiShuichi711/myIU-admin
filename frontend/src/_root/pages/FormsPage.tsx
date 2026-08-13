@@ -271,7 +271,7 @@ function TemplatesTab() {
                   {t.description && <p className="text-slate-400 text-xs mt-0.5 line-clamp-1">{t.description}</p>}
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium ${FORM_CATEGORY_COLOR[t.category] ?? 'bg-slate-100 text-slate-600'}`}>
+                  <span className={`inline-flex items-center text-xs font-medium ${FORM_CATEGORY_COLOR[t.category] ?? 'text-slate-500'}`}>
                     {t.category}
                   </span>
                 </td>
@@ -406,7 +406,7 @@ function SubmissionsTab() {
                 </td>
                 <td className="px-4 py-3">
                   <div>
-                    <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium ${FORM_STATUS_STYLE[s.status] ?? 'bg-slate-100 text-slate-600'}`}>
+                    <span className={`inline-flex items-center text-xs font-medium ${FORM_STATUS_STYLE[s.status] ?? 'text-slate-500'}`}>
                       {s.status}
                     </span>
                     {s.rejectionReason && (

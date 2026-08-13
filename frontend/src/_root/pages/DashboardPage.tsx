@@ -3,16 +3,15 @@ import { Users, BookOpen, TicketCheck, Activity, GraduationCap, Presentation, Fi
 import { useGetStats } from '../../lib/react-query/queriesAndMutations'
 
 const Tile = ({
-  label, value, icon, color, to,
+  label, value, icon, to,
 }: {
   label: string
   value: number | string | undefined
   icon: React.ReactNode
-  color: string
   to?: string
 }) => {
   const inner = (
-    <div className={`rounded-xl border p-5 flex flex-col gap-3 transition-shadow hover:shadow-md ${color}`}>
+    <div className="card p-5 flex flex-col gap-3 hover:shadow-md">
       <div className="flex items-center justify-between">
         {icon}
         {to && <span className="text-xs text-slate-400 group-hover:text-slate-600">→</span>}
@@ -41,64 +40,56 @@ export default function DashboardPage() {
     {
       label: 'Total Users',
       value: stats?.totalUsers,
-      icon: <Users size={18} className="text-blue-500" />,
-      color: 'bg-blue-50 border-blue-100',
+      icon: <div className="icon-chip"><Users size={17} /></div>,
       to: '/users',
     },
     {
       label: 'Active Users',
       value: stats?.activeUsers,
-      icon: <ShieldCheck size={18} className="text-green-500" />,
-      color: 'bg-green-50 border-green-100',
+      icon: <div className="icon-chip"><ShieldCheck size={17} /></div>,
       to: '/users',
     },
     {
       label: 'Students',
       value: stats?.students,
-      icon: <GraduationCap size={18} className="text-violet-500" />,
-      color: 'bg-violet-50 border-violet-100',
+      icon: <div className="icon-chip"><GraduationCap size={17} /></div>,
       to: '/users',
     },
     {
       label: 'Lecturers',
       value: stats?.lecturers,
-      icon: <Presentation size={18} className="text-orange-500" />,
-      color: 'bg-orange-50 border-orange-100',
+      icon: <div className="icon-chip"><Presentation size={17} /></div>,
       to: '/users',
     },
     {
       label: 'Total Courses',
       value: stats?.totalCourses,
-      icon: <BookOpen size={18} className="text-sky-500" />,
-      color: 'bg-sky-50 border-sky-100',
+      icon: <div className="icon-chip"><BookOpen size={17} /></div>,
       to: '/courses',
     },
     {
       label: 'Active Courses',
       value: stats?.activeCourses,
-      icon: <BookOpen size={18} className="text-teal-500" />,
-      color: 'bg-teal-50 border-teal-100',
+      icon: <div className="icon-chip"><BookOpen size={17} /></div>,
       to: '/courses',
     },
     {
       label: 'Open Tickets',
       value: stats?.openTickets,
-      icon: <TicketCheck size={18} className="text-red-400" />,
-      color: 'bg-red-50 border-red-100',
+      // The one tile that warrants a real accent — it needs attention, unlike the others.
+      icon: <div className="icon-chip icon-chip-alert"><TicketCheck size={17} /></div>,
       to: '/support',
     },
     {
       label: 'Active Sessions',
       value: stats?.activeSessions,
-      icon: <Activity size={18} className="text-emerald-500" />,
-      color: 'bg-emerald-50 border-emerald-100',
+      icon: <div className="icon-chip"><Activity size={17} /></div>,
       to: '/sessions',
     },
     {
       label: 'Pending Forms',
       value: stats?.pendingForms,
-      icon: <FileText size={18} className="text-amber-500" />,
-      color: 'bg-amber-50 border-amber-100',
+      icon: <div className="icon-chip"><FileText size={17} /></div>,
       to: '/forms',
     },
   ]
@@ -121,7 +112,6 @@ export default function DashboardPage() {
         <div className="flex flex-wrap gap-2 text-sm">
           {[
             { to: '/users',     label: '+ Add user' },
-            { to: '/provision', label: '↑ Provision from Excel' },
             { to: '/courses',   label: '+ New course' },
             { to: '/support',   label: 'View open tickets' },
             { to: '/sessions',  label: 'Active sessions' },

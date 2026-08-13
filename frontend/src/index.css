@@ -56,11 +56,29 @@
   .input:focus { border-color: #0068FF; }
 
   /* ── Cards ───────────────────────────────────────────────────── */
+  /* Border carries a faint tint of the brand navy (#163878) instead of
+     generic grey — ties every card in the app to one identity without
+     touching text/number colors. */
   .card {
     background-color: #fff;
-    border: 1px solid #E0E4EB;
+    border: 1px solid rgba(22, 56, 120, 0.14);
     border-radius: 10px;
     overflow: hidden;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .card:hover {
+    border-color: rgba(22, 56, 120, 0.30);
+  }
+
+  /* ── Icon chip (used on KPI tiles) ──────────────────────────────── */
+  .icon-chip {
+    @apply w-9 h-9 rounded-lg flex items-center justify-center shrink-0;
+    background-color: rgba(22, 56, 120, 0.08);
+    color: #163878;
+  }
+  .icon-chip-alert {
+    background-color: rgba(220, 38, 38, 0.08);
+    color: #dc2626;
   }
 
   /* ── Badges ──────────────────────────────────────────────────── */

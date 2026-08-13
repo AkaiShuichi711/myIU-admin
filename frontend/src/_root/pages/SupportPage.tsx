@@ -7,10 +7,10 @@ import Pagination from '../../components/shared/Pagination'
 const STATUS_OPTIONS = ['open', 'in_progress', 'resolved', 'closed'] as const
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  open:        { label: 'Open',        color: 'bg-blue-100 text-blue-700',   icon: <Clock size={11} /> },
-  in_progress: { label: 'In Progress', color: 'bg-yellow-100 text-yellow-700', icon: <AlertCircle size={11} /> },
-  resolved:    { label: 'Resolved',    color: 'bg-green-100 text-green-700', icon: <CheckCircle2 size={11} /> },
-  closed:      { label: 'Closed',      color: 'bg-slate-100 text-slate-500', icon: <XCircle size={11} /> },
+  open:        { label: 'Open',        color: 'text-blue-600',   icon: <Clock size={11} /> },
+  in_progress: { label: 'In Progress', color: 'text-amber-600', icon: <AlertCircle size={11} /> },
+  resolved:    { label: 'Resolved',    color: 'text-green-600', icon: <CheckCircle2 size={11} /> },
+  closed:      { label: 'Closed',      color: 'text-slate-500', icon: <XCircle size={11} /> },
 }
 
 function TicketDetailModal({ ticket, onClose }: { ticket: SupportTicketDTO; onClose: () => void }) {
@@ -193,7 +193,7 @@ export default function SupportPage() {
                     <p className="line-clamp-2">{t.description}</p>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${cfg.color}`}>
+                    <span className={`inline-flex items-center gap-1 text-xs font-medium ${cfg.color}`}>
                       {cfg.icon} {cfg.label}
                     </span>
                   </td>
