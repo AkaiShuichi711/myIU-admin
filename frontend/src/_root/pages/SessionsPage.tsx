@@ -202,6 +202,7 @@ export default function SessionsPage() {
                           <Globe size={11} className="text-slate-400 shrink-0" />
                           {[s.ward, s.district, s.province].filter(Boolean).join(', ')
                             || (s.city === 'Resolving' || s.country === 'Resolving' ? 'Đang xác định...'
+                            : s.city === 'Local' || s.country === 'Local Network' ? 'Mạng nội bộ'
                             : s.city && s.city !== 'Unknown' ? `${s.city}, ${s.country}` : s.country || '—')}
                         </div>
                         <div className="flex items-center gap-1 text-slate-400 mt-0.5">
