@@ -4,6 +4,11 @@ import { useAuth } from '../context/AuthContext'
 import api from '../lib/api/client'
 import { ApiResponse, AuthResponse } from '../types'
 
+// Same backdrop photo as the myIU Portal sign-in page — ties the Admin
+// console visually to the rest of the myIU family while the card itself
+// stays in the app's own navy/blue palette (see index.css: #0068FF, #163878).
+const BACKGROUND_IMAGE = '/assets/images/loginbg.png'
+
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -30,38 +35,32 @@ export default function LoginPage() {
   }
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-4"
-      style={{ background: '#F4F6F8' }}
-    >
-      {/* Subtle top accent bar */}
-      <div
-        className="fixed top-0 left-0 right-0 h-[3px]"
-        style={{ background: '#0068FF' }}
-      />
+    <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden p-4">
+      {/* Full-page background photo */}
+      <div className="fixed inset-0 z-0">
+        <img src={BACKGROUND_IMAGE} alt="" className="h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-[#050B24]/45" />
+      </div>
 
-      <div className="w-full max-w-[360px]">
+      <div className="relative z-10 w-full max-w-[380px]">
         {/* Logo */}
-        <div className="flex items-center gap-3 mb-8">
+        <div className="flex items-center gap-3 mb-7 justify-center">
           <div
-            className="w-10 h-10 flex items-center justify-center text-white font-black text-base shrink-0"
-            style={{ background: '#0068FF', borderRadius: '8px' }}
+            className="w-11 h-11 flex items-center justify-center text-white font-black text-base shrink-0 rounded-[10px] shadow-lg"
+            style={{ background: 'linear-gradient(135deg,#0068FF,#2F398E)' }}
           >
             IU
           </div>
           <div>
-            <p className="text-slate-900 font-bold text-[15px] leading-none">{import.meta.env.VITE_APP_NAME}</p>
-            <p className="text-slate-400 text-[11px] mt-0.5">International University</p>
+            <p className="text-white font-bold text-[16px] leading-none">{import.meta.env.VITE_APP_NAME}</p>
+            <p className="text-white/55 text-[11px] mt-1">International University</p>
           </div>
         </div>
 
         {/* Card */}
-        <div
-          className="bg-white border p-8"
-          style={{ borderColor: '#E0E4EB', borderRadius: '12px' }}
-        >
-          <h1 className="text-lg font-semibold text-slate-900 mb-0.5">Sign in</h1>
-          <p className="text-slate-400 text-[13px] mb-6">Administrator access only</p>
+        <div className="rounded-[16px] bg-white/95 backdrop-blur-2xl px-8 py-9 shadow-[0_30px_80px_-20px_rgba(2,6,23,0.55)] ring-1 ring-black/[0.04]">
+          <h1 className="text-[19px] font-semibold tracking-tight text-slate-900 mb-1">Sign in</h1>
+          <p className="text-slate-500 text-[13px] mb-6">Administrator access only</p>
 
           {error && (
             <div className="mb-5 alert-error">
@@ -71,7 +70,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-[12.5px] font-medium text-slate-600 mb-1">
+              <label className="block text-[12.5px] font-medium text-slate-600 mb-1.5">
                 Email
               </label>
               <input
@@ -85,7 +84,7 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label className="block text-[12.5px] font-medium text-slate-600 mb-1">
+              <label className="block text-[12.5px] font-medium text-slate-600 mb-1.5">
                 Password
               </label>
               <input
@@ -109,7 +108,7 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="text-center text-[11px] text-slate-400 mt-5">
+        <p className="text-center text-[11.5px] text-white/45 mt-6">
           {import.meta.env.VITE_APP_NAME} — Admin console
         </p>
       </div>
