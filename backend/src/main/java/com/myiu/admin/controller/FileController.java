@@ -38,17 +38,17 @@ public class FileController {
     @Value("${app.storage.provider:local}")
     private String storageProvider;
 
-    @Value("${app.storage.r2.bucket:}")
-    private String r2Bucket;
+    @Value("${app.storage.s3.bucket:}")
+    private String s3Bucket;
 
     private final ObjectProvider<S3Client> s3ClientProvider;
     private static final Pattern SAFE_EXTENSION = Pattern.compile("\\.[A-Za-z0-9]{1,10}");
 
     @PostConstruct
     void validateStorageConfiguration() {
-        if (isR2Enabled()) {
-            r2Bucket();
-            r2Client();
+        if (isS3Enabled()) {
+            s3Bucket();
+            s3Client();
         }
     }
 
@@ -62,15 +62,15 @@ public class FileController {
 
         String original = file.getOriginalFilename();
         String storedName = UUID.randomUUID() + safeExtension(original);
-        if (isR2Enabled()) {
+        if (isS3Enabled()) {
             PutObjectRequest.Builder request = PutObjectRequest.builder()
-                    .bucket(r2Bucket())
+                    .bucket(s3Bucket())
                     .key(storedName);
             if (file.getContentType() != null) {
                 request.contentType(file.getContentType());
             }
             try (InputStream input = file.getInputStream()) {
-                r2Client().putObject(request.build(), RequestBody.fromInputStream(input, file.getSize()));
+                s3Client().putObject(request.build(), RequestBody.fromInputStream(input, file.getSize()));
             }
         } else {
             Path dir = Paths.get(storageDir);
@@ -80,7 +80,7 @@ public class FileController {
             }
         }
 
-        // Local deployments still need a shared upload directory; hosted deployments use a shared R2 bucket.
+        // Local deployments still need a shared upload directory; hosted deployments use shared object storage.
         String url = baseUrl + "/api/storage/files/" + storedName;
         return ResponseEntity.ok(ApiResponse.ok(Map.of(
                 "url", url,
@@ -95,10 +95,10 @@ public class FileController {
         }
 
         InputStream input;
-        if (isR2Enabled()) {
+        if (isS3Enabled()) {
             try {
-                ResponseInputStream<GetObjectResponse> object = r2Client().getObject(GetObjectRequest.builder()
-                        .bucket(r2Bucket())
+                ResponseInputStream<GetObjectResponse> object = s3Client().getObject(GetObjectRequest.builder()
+                        .bucket(s3Bucket())
                         .key(filename)
                         .build());
                 input = object;
@@ -136,27 +136,28 @@ public class FileController {
                 .body(body);
     }
 
-    private boolean isR2Enabled() {
-        if ("r2".equalsIgnoreCase(storageProvider)) {
+    private boolean isS3Enabled() {
+        if ("s3".equalsIgnoreCase(storageProvider)) {
             return true;
         }
         if (!"local".equalsIgnoreCase(storageProvider)) {
-            throw new IllegalStateException("Unsupported storage provider: " + storageProvider);
+            throw new IllegalStateException("Unsupported storage provider: " + storageProvider
+                    + " (supported: local, s3)");
         }
         return false;
     }
 
-    private S3Client r2Client() {
+    private S3Client s3Client() {
         return s3ClientProvider.getIfAvailable(() -> {
-            throw new IllegalStateException("Cloudflare R2 storage is enabled but not configured");
+            throw new IllegalStateException("S3-compatible storage is enabled but not configured");
         });
     }
 
-    private String r2Bucket() {
-        if (r2Bucket.isBlank()) {
-            throw new IllegalStateException("R2_BUCKET must be set when STORAGE_PROVIDER=r2");
+    private String s3Bucket() {
+        if (s3Bucket.isBlank()) {
+            throw new IllegalStateException("S3_BUCKET must be set when STORAGE_PROVIDER=s3");
         }
-        return r2Bucket;
+        return s3Bucket;
     }
 
     private static String safeExtension(String originalName) {

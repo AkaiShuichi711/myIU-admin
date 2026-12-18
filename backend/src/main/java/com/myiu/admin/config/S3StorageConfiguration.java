@@ -14,15 +14,19 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
 
 @Configuration
-@ConditionalOnProperty(name = "app.storage.provider", havingValue = "r2")
-public class R2StorageConfiguration {
+@ConditionalOnProperty(name = "app.storage.provider", havingValue = "s3")
+public class S3StorageConfiguration {
 
     @Bean(destroyMethod = "close")
-    S3Client r2S3Client(
-            @Value("${app.storage.r2.endpoint}") String endpoint,
-            @Value("${app.storage.r2.region:auto}") String region,
-            @Value("${app.storage.r2.access-key-id}") String accessKeyId,
-            @Value("${app.storage.r2.secret-access-key}") String secretAccessKey) {
+    S3Client s3Client(
+            @Value("${app.storage.s3.endpoint:}") String endpoint,
+            @Value("${app.storage.s3.region:}") String region,
+            @Value("${app.storage.s3.access-key-id:}") String accessKeyId,
+            @Value("${app.storage.s3.secret-access-key:}") String secretAccessKey) {
+        requireConfiguration("S3_ENDPOINT", endpoint);
+        requireConfiguration("S3_REGION", region);
+        requireConfiguration("S3_ACCESS_KEY_ID", accessKeyId);
+        requireConfiguration("S3_SECRET_ACCESS_KEY", secretAccessKey);
         return S3Client.builder()
                 .endpointOverride(URI.create(endpoint))
                 .region(Region.of(region))
@@ -32,5 +36,11 @@ public class R2StorageConfiguration {
                         .pathStyleAccessEnabled(true)
                         .build())
                 .build();
+    }
+
+    private static void requireConfiguration(String name, String value) {
+        if (value.isBlank()) {
+            throw new IllegalStateException(name + " must be set when STORAGE_PROVIDER=s3");
+        }
     }
 }
