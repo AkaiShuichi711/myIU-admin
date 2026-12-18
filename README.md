@@ -47,7 +47,7 @@ The admin does **not** use Microsoft SSO. Traditional email + password login, se
 | **Sessions** | Monitor every portal user's login sessions across the whole system; revoke any session. Shows province/district/ward when the portal user granted browser GPS permission at login, otherwise falls back to IP-based city/country |
 | **Support** | List support tickets, update status/response |
 | **Dashboard** | KPI tiles — total/active users, students, lecturers, courses, open tickets, active sessions, pending forms |
-| **Files** | Multipart upload for form template attachments; download URLs point at the portal backend's storage endpoint (both share `UPLOAD_DIR`) |
+| **Files** | Multipart upload for form template attachments; local mode uses `UPLOAD_DIR`, hosted mode uses a shared R2 bucket; download URLs point at the portal backend's storage endpoint |
 
 ---
 

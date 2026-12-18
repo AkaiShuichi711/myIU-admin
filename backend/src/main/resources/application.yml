@@ -66,8 +66,14 @@ springdoc:
 app:
   storage:
     upload-dir: ${UPLOAD_DIR:./uploads}
-    # base-url trỏ về portal backend — URL tạo ra sẽ dùng /api/storage/files/
-    # Cả hai backend phải dùng chung UPLOAD_DIR (Docker volume hoặc cùng thư mục tuyệt đối)
+    provider: ${STORAGE_PROVIDER:local}
+    r2:
+      endpoint: ${R2_ENDPOINT:}
+      region: ${R2_REGION:auto}
+      bucket: ${R2_BUCKET:}
+      access-key-id: ${R2_ACCESS_KEY_ID:}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    # Uploads are returned through the portal API, which reads from the same R2 bucket.
     base-url: ${APP_BASE_URL:http://localhost:8080}
 
 # Default admin account — seeded on first boot only (DataInitializer)
