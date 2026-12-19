@@ -19,7 +19,7 @@ EXPOSE 8081
 
 ENTRYPOINT ["java", \
   "-XX:+UseContainerSupport", \
-  "-XX:MaxRAMPercentage=60.0", \
-  "-XX:+UseG1GC", \
+  "-XX:MaxRAMPercentage=35.0", \
+  "-XX:+UseSerialGC", \
   "-Djava.security.egd=file:/dev/./urandom", \
   "-jar", "app.jar"]
