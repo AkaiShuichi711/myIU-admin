@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react'
+import { useEffect, useState, FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import api from '../lib/api/client'
@@ -10,12 +10,38 @@ import { ApiResponse, AuthResponse } from '../types'
 const BACKGROUND_IMAGE = '/assets/images/loginbg.png'
 
 export default function LoginPage() {
+  const [apiStatus, setApiStatus] = useState<'connecting' | 'ready' | 'unavailable'>('connecting')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    fetch(`${import.meta.env.VITE_API_URL}/actuator/health`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) {
+          throw new Error(`Health check failed with status ${response.status}`)
+        }
+
+        const health: { status?: string } = await response.json()
+        if (health.status !== 'UP') {
+          throw new Error('Admin API is not ready')
+        }
+
+        setApiStatus('ready')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setApiStatus('unavailable')
+        }
+      })
+
+    return () => controller.abort()
+  }, [])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -96,13 +122,20 @@ export default function LoginPage() {
                 required
               />
             </div>
+            {apiStatus !== 'ready' && (
+              <p className="text-xs text-amber-700" aria-live="polite">
+                {apiStatus === 'connecting'
+                  ? 'Connecting to the server. The first connection after inactivity may take longer.'
+                  : 'The server is not responding yet. You can still try signing in.'}
+              </p>
+            )}
             <div className="pt-1">
               <button
                 type="submit"
                 className="w-full btn-primary text-sm font-semibold py-2.5"
                 disabled={loading}
               >
-                {loading ? 'Signing in…' : 'Sign in'}
+                {loading ? (apiStatus === 'connecting' ? 'Starting server…' : 'Signing in…') : 'Sign in'}
               </button>
             </div>
           </form>
