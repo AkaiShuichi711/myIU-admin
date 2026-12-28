@@ -499,7 +499,8 @@ export default function UsersPage() {
       if (search) params.set('search', search)
       if (roleFilter) params.set('role', roleFilter)
       if (activeFilter !== '') params.set('active', activeFilter)
-      return api.get<ApiResponse<Page<UserDTO>>>(`/users?${params}`).then(r => r.data.data)
+      return api.get<ApiResponse<{ content: UserDTO[]; page: Omit<Page<UserDTO>, 'content'> }>>(`/users?${params}`)
+        .then(r => ({ content: r.data.data.content, ...r.data.data.page }))
     },
   })
 

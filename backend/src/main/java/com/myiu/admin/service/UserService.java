@@ -48,7 +48,7 @@ public class UserService {
     public UserDTO create(CreateUserRequest req) {
         String email = req.getEmail() == null ? "" : req.getEmail().toLowerCase().trim();
         if (email.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
-        if (userRepo.existsByEmail(email))
+        if (userRepo.existsByEmailIgnoreCase(email))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered: " + email);
 
         // Normalize roles — single modal sends `roles[]`, bulk modal sends `role` string
