@@ -18,10 +18,10 @@ public class DataInitializer implements ApplicationRunner {
     private final AdminUserRepository adminUserRepo;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${admin.default.email:admin@iu.edu.vn}")
+    @Value("${admin.default.email}")
     private String defaultAdminEmail;
 
-    @Value("${admin.default.password:Admin@123}")
+    @Value("${admin.default.password}")
     private String defaultAdminPassword;
 
     @Value("${admin.default.name:Admin}")
@@ -30,6 +30,9 @@ public class DataInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         if (adminUserRepo.count() == 0) {
+            if (defaultAdminEmail.isBlank() || defaultAdminPassword.isBlank()) {
+                throw new IllegalStateException("ADMIN_DEFAULT_EMAIL and ADMIN_DEFAULT_PASSWORD are required to create the initial admin account.");
+            }
             AdminUser admin = AdminUser.builder()
                     .name(defaultAdminName)
                     .email(defaultAdminEmail)

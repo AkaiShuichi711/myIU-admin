@@ -8,11 +8,9 @@ import {
   UsersPage,
   CoursesPage,
   FormsPage,
-  CommentsPage,
   EnrollmentsPage,
   GradesPage,
   NotificationsAdminPage,
-  PostsPage,
   SupportPage,
   SessionsPage,
   NotFoundPage,
@@ -32,11 +30,9 @@ export default function App() {
               <Route path="/users"         element={<UsersPage />} />
               <Route path="/courses"       element={<CoursesPage />} />
               <Route path="/forms"         element={<FormsPage />} />
-              <Route path="/comments"      element={<CommentsPage />} />
               <Route path="/enrollments"   element={<EnrollmentsPage />} />
               <Route path="/grades"        element={<GradesPage />} />
               <Route path="/notifications" element={<NotificationsAdminPage />} />
-              <Route path="/posts"         element={<PostsPage />} />
               <Route path="/support"       element={<SupportPage />} />
               <Route path="/sessions"      element={<SessionsPage />} />
             </Route>

@@ -40,8 +40,6 @@ The admin does **not** use Microsoft SSO. Traditional email + password login, se
 | **Courses** | Create, edit, toggle active, assign lecturer, delete |
 | **Enrollments** | Browse course groups and group members |
 | **Grades** | Browse course grades per student |
-| **Posts** | Browse all posts, delete for moderation |
-| **Comments** | Browse all comments, delete for moderation |
 | **Forms** | Manage form templates (CRUD, toggle active); review student submissions (approve/reject with reason) |
 | **Notifications** | Broadcast system notifications to all users; browse notification history |
 | **Sessions** | Monitor every portal user's login sessions across the whole system; revoke any session. Shows province/district/ward when the portal user granted browser GPS permission at login, otherwise falls back to IP-based city/country |
@@ -52,6 +50,15 @@ The admin does **not** use Microsoft SSO. Traditional email + password login, se
 ---
 
 ## Local setup
+
+For the recommended full-stack container environment, use the sibling Portal repository:
+
+```powershell
+cd ..\myIU
+.\scripts\dev.ps1
+```
+
+This starts Admin together with the Portal backend/frontend and a disposable local PostgreSQL 16 database. Admin is also available directly from `http://localhost:3000`; the Admin API is `http://localhost:8081`.
 
 ### Prerequisites
 
@@ -77,15 +84,9 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 # → http://localhost:8081
 ```
 
-On first start, `DataInitializer` creates the default admin account:
+On first start, `DataInitializer` creates one admin account only when the admin table is empty. Supply `ADMIN_DEFAULT_EMAIL` and `ADMIN_DEFAULT_PASSWORD` through the local environment if you do not want the local-only defaults from `application-local.yml`. Production has no default credentials; both values are required when creating the first account.
 
-| Field | Value |
-|---|---|
-| Email | `admin@iu.edu.vn` |
-| Password | `Admin@123` |
-
-> If login fails, the account may have been created previously with a different password.
-> Reset: `DELETE FROM admin_users;` in psql, then restart the backend.
+> The seed values are read only when the first admin account is created. Changing them later does not change an existing account. The Admin UI currently has no password-change flow; do not delete production admin rows or share credentials to recover access. Use an authorized, reviewed operational recovery procedure.
 
 ### 2. Frontend
 
@@ -123,9 +124,18 @@ File: `backend/.env`
 | `PORT` | `8081` | Server port |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/myIU_dev` | PostgreSQL connection |
 | `DB_USERNAME` | `postgres` | DB user |
-| `DB_PASSWORD` | `postgres` | DB password |
-| `JWT_SECRET` | `admin-super-secret-key-...` | Min 256-bit key — change in production |
+| `DB_PASSWORD` | `postgres` | Local database password |
+| `JWT_SECRET` | Local-only profile value | Use a strong, unique value outside local development |
 | `ADMIN_FRONTEND_URL` | `http://localhost:3000` | CORS allowed origin |
+| `ADMIN_DEFAULT_EMAIL` | Profile-specific | Initial admin email; required in dev/prod when the admin table is empty |
+| `ADMIN_DEFAULT_PASSWORD` | Profile-specific | Initial admin password; required in dev/prod when the admin table is empty |
+| `ADMIN_DEFAULT_NAME` | `Admin` | Initial admin display name |
+
+## Deployments
+
+The Portal and Admin are separate GitHub repositories. This repository's GitHub Actions workflow builds the Admin frontend and backend on pushes/pull requests to `master`. After the Render Blueprint has been synced once with `autoDeployTrigger: commit`, a commit to `master` deploys the Admin API; Cloudflare Pages builds the frontend from that branch. Deploys do not wait for CI status.
+
+Admin does not apply schema migrations. If an Admin release depends on a database schema change, merge/deploy the Portal migration first. See the [shared deployment and database guide](https://github.com/AkaiShuichi711/myIU/blob/main/docs/DEPLOYMENT.md).
 
 ---
 
@@ -162,14 +172,6 @@ GET    /api/enrollments/members                 List group members (courseId, gr
 
 # Grades
 GET    /api/grades                              List grades (courseId, search, page, size)
-
-# Posts
-GET    /api/posts                               List (search, page, size)
-DELETE /api/posts/{id}                          Delete post (moderation)
-
-# Comments
-GET    /api/comments                            List (search, page, size)
-DELETE /api/comments/{id}                       Delete comment (moderation)
 
 # Forms
 GET    /api/forms/templates                     List templates (search, active, page, size)
@@ -220,7 +222,7 @@ myIU-admin/
 │   │   ├── config/
 │   │   │   ├── AsyncConfig.java              # Bounded ThreadPoolTaskExecutor for @Async
 │   │   │   ├── CacheConfig.java              # Caffeine CacheManager (L1 in-process cache)
-│   │   │   ├── DataInitializer.java          # Creates default admin@iu.edu.vn on first start
+│   │   │   ├── DataInitializer.java          # Creates the configured initial admin on first start
 │   │   │   ├── GlobalExceptionHandler.java   # + FK-violation → 409 with a human-readable reason
 │   │   │   │                                 #   (e.g. "là người tạo khóa học") instead of a bare 500
 │   │   │   ├── PasswordEncoderConfig.java
@@ -228,14 +230,12 @@ myIU-admin/
 │   │   │   └── SecurityConfig.java           # JWT filter, CORS, security headers
 │   │   ├── controller/
 │   │   │   ├── AuthController.java
-│   │   │   ├── CommentController.java
 │   │   │   ├── CourseController.java
 │   │   │   ├── EnrollmentController.java
 │   │   │   ├── FileController.java           # Multipart upload; serves via portal's storage URL scheme
 │   │   │   ├── FormController.java
 │   │   │   ├── GradeController.java
 │   │   │   ├── NotificationController.java
-│   │   │   ├── PostController.java
 │   │   │   ├── SessionController.java        # List/revoke login sessions; reads precise GPS location
 │   │   │   │                                 #   fields if the portal user granted browser permission
 │   │   │   ├── StatsController.java          # Dashboard KPI counts
@@ -262,14 +262,12 @@ myIU-admin/
 │   │   │   └── User.java                     # Portal users (read/write)
 │   │   ├── service/
 │   │   │   ├── AuthService.java
-│   │   │   ├── CommentService.java
 │   │   │   ├── CourseService.java            # @Cacheable on getById
 │   │   │   ├── EnrollmentService.java
 │   │   │   ├── FormService.java
 │   │   │   ├── GradeService.java
 │   │   │   ├── JwtBlacklistService.java      # jti blacklist — revokes token on logout
 │   │   │   ├── NotificationService.java
-│   │   │   ├── PostService.java              # Parallel like/comment counts via CompletableFuture
 │   │   │   ├── SupportService.java
 │   │   │   └── UserService.java              # @Cacheable on getById + lecturers list
 │   │   ├── repository/
@@ -287,14 +285,12 @@ myIU-admin/
         │   └── pages/
         │       ├── index.ts                  # Barrel — exports all pages
         │       ├── DashboardPage.tsx          # KPI tiles (neutral cards, no per-tile rainbow colors)
-        │       ├── CommentsPage.tsx
         │       ├── CoursesPage.tsx
         │       ├── EnrollmentsPage.tsx
         │       ├── FormsPage.tsx
         │       ├── GradesPage.tsx
         │       ├── NotificationsAdminPage.tsx
         │       ├── NotFoundPage.tsx
-        │       ├── PostsPage.tsx
         │       ├── SessionsPage.tsx           # Shows province/district/ward when the portal user
         │       │                              #   granted GPS permission, else falls back to city/country
         │       ├── SupportPage.tsx
@@ -331,7 +327,6 @@ myIU-admin/
 ## Performance notes
 
 - **Caffeine L1 cache** — `getById` for User/Course and `getLecturers()` list are cached for 5 min. Cache is evicted on mutations.
-- **Parallel DB queries** — `PostService.toDTO()` runs `countLikes` + `countComments` via `CompletableFuture.allOf()` instead of sequential.
 - **N+1 prevention** — `GradeService` and `EnrollmentService` hoist shared lookups before stream operations.
 - **JWT key caching** — `JwtService` builds `SecretKey` once at startup via `@PostConstruct` instead of rebuilding on every request.
 - **HikariCP** — pool sized to 20 max connections with proper timeouts.

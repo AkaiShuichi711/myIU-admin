@@ -3,7 +3,7 @@ FROM eclipse-temurin:21-jdk-alpine AS deps
 WORKDIR /build
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw dependency:resolve -q --no-transfer-progress
+RUN sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw dependency:resolve -q --no-transfer-progress
 
 FROM deps AS builder
 COPY src/ src/

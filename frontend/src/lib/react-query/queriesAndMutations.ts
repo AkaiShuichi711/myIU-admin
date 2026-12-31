@@ -6,9 +6,9 @@ import api from '../api/client'
 const STALE_MS = 30_000
 import type {
   ApiResponse, Page, UserDTO, UpdateUserRequest,
-  CourseDTO, SaveCourseRequest, PostSummaryDTO,
+  CourseDTO, SaveCourseRequest,
   FormTemplateDTO, SaveFormTemplateRequest, FormSubmissionDTO,
-  CommentDTO, CourseGradeDTO, CourseGroupDTO, GroupMemberDTO,
+  CourseGradeDTO, CourseGroupDTO, GroupMemberDTO,
   NotificationDTO, UpsertGradeRequest, SaveGroupRequest, AddMemberRequest,
   SupportTicketDTO, UpdateSupportStatusRequest,
 } from '../../types'
@@ -18,8 +18,6 @@ export const QUERY_KEYS = {
   allActiveUsers:  'all-active-users',
   courses:         'courses',
   allCourses:      'all-courses',
-  posts:           'posts',
-  comments:        'comments',
   formTemplates:   'form-templates',
   formSubmissions: 'form-submissions',
   enrollGroups:    'enroll-groups',
@@ -147,53 +145,7 @@ export function useToggleCourseActive() {
   })
 }
 
-// ── Posts ────────────────────────────────────────────────────────────────────
-
-export function useGetPosts(p: { search: string; page: number; size: number }) {
-  return useQuery({
-    queryKey: [QUERY_KEYS.posts, p.search, p.page, p.size],
-    queryFn: () => {
-      const qs = new URLSearchParams({ page: String(p.page), size: String(p.size) })
-      if (p.search) qs.set('search', p.search)
-      return api.get<ApiResponse<Page<PostSummaryDTO>>>(`/posts?${qs}`).then(r => r.data.data)
-    },
-    staleTime: STALE_MS,
-    placeholderData: keepPreviousData,
-  })
-}
-
-export function useDeletePost() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => api.delete(`/posts/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEYS.posts] }),
-  })
-}
-
-// ── Comments ─────────────────────────────────────────────────────────────────
-
-export function useGetComments(p: { search: string; page: number; size: number }) {
-  return useQuery({
-    queryKey: [QUERY_KEYS.comments, p.search, p.page, p.size],
-    queryFn: () => {
-      const qs = new URLSearchParams({ page: String(p.page), size: String(p.size) })
-      if (p.search) qs.set('search', p.search)
-      return api.get<ApiResponse<Page<CommentDTO>>>(`/comments?${qs}`).then(r => r.data.data)
-    },
-    staleTime: STALE_MS,
-    placeholderData: keepPreviousData,
-  })
-}
-
-export function useDeleteComment() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => api.delete(`/comments/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEYS.comments] }),
-  })
-}
-
-// ── Forms ─────────────────────────────────────────────────────────────────────
+// ── Forms ────────────────────────────────────────────────────────────────────
 
 export function useGetFormTemplates(p: { search: string; active: string; page: number; size: number }) {
   return useQuery({

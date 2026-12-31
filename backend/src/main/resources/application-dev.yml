@@ -26,6 +26,12 @@ app:
   cors:
     allowed-origins: ${ADMIN_FRONTEND_URL}
 
+admin:
+  default:
+    email: ${ADMIN_DEFAULT_EMAIL:}
+    password: ${ADMIN_DEFAULT_PASSWORD:}
+    name: ${ADMIN_DEFAULT_NAME:Admin}
+
 logging:
   level:
     root: INFO

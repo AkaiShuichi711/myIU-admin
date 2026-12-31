@@ -2,8 +2,8 @@ import { useState, useRef, useEffect } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import {
-  Users, BookOpen, FileText, ClipboardList,
-  LogOut, MessageSquare, BarChart2, UserCheck, Bell, Headset, ShieldCheck,
+  Users, BookOpen, ClipboardList,
+  LogOut, BarChart2, UserCheck, Bell, Headset, ShieldCheck,
   ChevronLeft, ChevronRight, ChevronUp, LayoutDashboard,
 } from 'lucide-react'
 import Flag from 'react-world-flags'
@@ -33,8 +33,6 @@ const navSections = [
   {
     label: 'Content',
     items: [
-      { to: '/posts',    label: 'Posts',    icon: FileText },
-      { to: '/comments', label: 'Comments', icon: MessageSquare },
       { to: '/forms',    label: 'Forms',    icon: ClipboardList },
     ],
   },

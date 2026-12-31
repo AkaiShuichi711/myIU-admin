@@ -51,18 +51,6 @@ export interface SaveCourseRequest {
   creatorId: string
 }
 
-export interface PostSummaryDTO {
-  id: string
-  creatorId: string
-  creatorName: string
-  creatorEmail: string
-  caption: string | null
-  location: string | null
-  likeCount: number
-  commentCount: number
-  createdAt: string
-}
-
 export interface Page<T> {
   content: T[]
   totalElements: number
@@ -107,16 +95,6 @@ export interface FormSubmissionDTO {
   approverName: string
   status: 'pending' | 'approved' | 'rejected'
   rejectionReason: string | null
-  createdAt: string
-}
-
-export interface CommentDTO {
-  id: string
-  postId: string
-  userId: string
-  authorName: string
-  authorImage: string | null
-  body: string
   createdAt: string
 }
 

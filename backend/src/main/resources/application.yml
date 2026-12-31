@@ -76,14 +76,6 @@ app:
     # Uploads are returned through the portal API, which reads from the same Neon Object Storage bucket.
     base-url: ${APP_BASE_URL:http://localhost:8080}
 
-# Default admin account — seeded on first boot only (DataInitializer)
-# Override with env vars; CHANGE ALL VALUES BEFORE PRODUCTION
-admin:
-  default:
-    email: ${ADMIN_DEFAULT_EMAIL:admin@iu.edu.vn}
-    password: ${ADMIN_DEFAULT_PASSWORD:Admin@123}
-    name: ${ADMIN_DEFAULT_NAME:Admin}
-
 # Token-bucket rate limits — override per environment
 rate-limit:
   login:
